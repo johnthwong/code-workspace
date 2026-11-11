@@ -338,6 +338,103 @@ dw_edit_chart(chart_id, visualize = list(
 ))
 ```
 
+#### Line chart label mode (as legend)
+
+Per-series label display on line charts is controlled by the `lines` key in `metadata.visualize`, not `line-labels`. Each series gets its own entry with `colorKey` (show colored legend entry) and `directLabel` (label at end of line):
+
+```r
+dw_edit_chart(chart_id, visualize = list(
+  lines = setNames(
+    lapply(series_names, function(s) list(colorKey = TRUE, directLabel = FALSE)),
+    series_names
+  )
+))
+```
+
+Setting `colorKey = TRUE, directLabel = FALSE` for all series produces the "as legend" display.
+
+#### Custom y-axis ticks
+
+Generate tick marks programmatically with `custom-ticks-y` (a comma-separated string):
+
+```r
+y_max <- ceiling(max(df$value, na.rm = TRUE) / 5) * 5
+dw_edit_chart(chart_id, visualize = list(
+  `custom-range-y` = list("", as.character(y_max)),
+  `custom-ticks-y` = paste(seq(0, y_max, by = 5), collapse = ",")
+))
+```
+
+#### Tooltip and axis format keys for line charts
+
+```r
+dw_edit_chart(chart_id, visualize = list(
+  `x-grid-format` = "YYYY",              # x-axis date format
+  `y-grid-format` = "0%",                # y-axis number format
+  `line-value-format` = "0.0%",          # line label format
+  `tooltip-x-format` = "MMMM D, YYYY",  # tooltip date format
+  `tooltip-number-format` = "0.0%"       # tooltip number format
+))
+```
+
+#### Dot plot number formats
+
+Dot plots use `axis-label-format` for the horizontal axis labels and `value-label-format` for the dot labels. These are separate keys:
+
+```r
+dw_edit_chart(chart_id, visualize = list(
+  `axis-label-format` = "0%",       # horizontal axis
+  `value-label-format` = "0.0%"     # dot labels
+))
+```
+
+`x-grid-format` does not control the dot plot axis. If a format change in the GUI does not match the key you expected, retrieve metadata to find the correct one.
+
+#### Per-series colors on bar and dot charts
+
+Bar charts (`d3-bars`) and dot plots (`d3-dot-plot`) require `color-by-column = TRUE` for per-series colors from `color-category` to take effect. Without it, all bars or dots render in the default blue:
+
+```r
+dw_edit_chart(chart_id, visualize = list(
+  `color-by-column` = TRUE,
+  `color-category` = list(map = list(
+    "Series A" = "#FF0000",
+    "Series B" = "#0000FF"
+  ))
+))
+```
+
+#### Sorting in R instead of Datawrapper
+
+To control row order from R (e.g., pinning a summary row at the top), sort the data frame before uploading and disable Datawrapper's sorting:
+
+```r
+dw_edit_chart(chart_id, visualize = list(`sort-bars` = FALSE))
+```
+
+#### Stale color keys after renaming series
+
+The Datawrapper API deep-merges `color-category.map`, so renaming a data column leaves the old label-to-color mapping in place. Null out stale keys before setting new colors:
+
+```r
+stale_labels <- c("Old Series Name A", "Old Series Name B")
+null_map <- setNames(
+  replicate(length(stale_labels), NULL),
+  stale_labels
+)
+httr::PATCH(
+  paste0("https://api.datawrapper.de/v3/charts/", chart_id),
+  httr::add_headers(Authorization = paste("Bearer", Sys.getenv("DW_KEY"))),
+  httr::content_type_json(),
+  body = jsonlite::toJSON(
+    list(metadata = list(visualize = list(`color-category` = list(map = null_map)))),
+    auto_unbox = TRUE, null = "null"
+  )
+)
+```
+
+This is the same deep-merge behavior that affects row styles and `metadata.data.changes`.
+
 #### Logo and branding
 
 Every new chart must have the default logo disabled and the TPC logo enabled. Use this helper:
