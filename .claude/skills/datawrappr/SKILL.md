@@ -340,22 +340,27 @@ dw_edit_chart(chart_id, visualize = list(
 
 #### Logo and branding
 
-Control which logo appears on the chart. The `publish.blocks.logo` field works via `dw_edit_chart`, but `custom` metadata requires a raw API call:
+Every new chart must have the default logo disabled and the TPC logo enabled. Use this helper:
 
 ```r
-# Disable default (Urban Institute) logo
-dw_edit_chart(chart_id,
-  publish = list(blocks = list(logo = list(id = "main", enabled = FALSE)))
-)
-
-# Enable TPC logo via raw API (custom is NOT a valid dw_edit_chart parameter)
-httr::PATCH(
-  paste0("https://api.datawrapper.de/v3/charts/", chart_id),
-  httr::add_headers(Authorization = paste("Bearer", Sys.getenv("DW_KEY"))),
-  httr::content_type_json(),
-  body = jsonlite::toJSON(list(metadata = list(custom = list(tpc = TRUE))), auto_unbox = TRUE)
-)
+set_tpc_logo <- function(chart_id) {
+  dw_edit_chart(
+    chart_id,
+    publish = list(blocks = list(logo = list(id = "main", enabled = FALSE)))
+  )
+  httr::PATCH(
+    paste0("https://api.datawrapper.de/v3/charts/", chart_id),
+    httr::add_headers(Authorization = paste("Bearer", Sys.getenv("DW_KEY"))),
+    httr::content_type_json(),
+    body = jsonlite::toJSON(
+      list(metadata = list(custom = list(tpc = TRUE))),
+      auto_unbox = TRUE
+    )
+  )
+}
 ```
+
+The `custom` metadata field is not a valid `dw_edit_chart` parameter, so the TPC logo requires a raw PATCH call. Call `set_tpc_logo()` on every chart before publishing.
 
 #### Clearing manual cell edits
 
