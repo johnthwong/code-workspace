@@ -38,6 +38,7 @@ this work.
 - expose, exposes, exposed ("this feature is exposed to the UI as this menu")
 - earn its keep, earns its keep
 - carry its name
+- carry, carries, carried
 
 ## Commits
 
