@@ -72,7 +72,7 @@ taxpolicycenter.org renders MathML, but only bare elements. `content/macro.html`
 
 - Use only `math`, `mrow`, `mi`, `mn`, `mo`, `msub`, `msup`, `msubsup` and `mfrac`. Do not use `semantics`, `annotation` or `mspace`, and give no element any attributes. That rules out `display="block"`, `xmlns`, `stretchy`, `form` and `mathvariant`.
 - Put a display equation in its own `<p>`, since `display="block"` is not allowed.
-- Write multiplication and the potential-output star as `∗` (U+2217), not `*`.
+- Write multiplication as `×` and the potential-output star as `∗` (U+2217). Never use a plain `*`.
 - Build the HTML straight from the Word file with `pandoc --mathml`, then strip the extra tags and attributes. Do not go through markdown: pandoc's markdown reader turns the `*` signs inside the MathML into `<em>` tags, which breaks the equations.
 - Word often wraps a subscript around the wrong group (`{)…}_{t}`), which pandoc reports as TeX it could not convert. Fix that TeX by hand before converting, and ask the user to check the fixed equations against Word. A KaTeX page that draws each equation next to its MathML makes that check easy.
 - Keep other tags minimal as well. Write tables as `table`, `tr` and `td` only, and drop ids and inline styles that pandoc adds.
